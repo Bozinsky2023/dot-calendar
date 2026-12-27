@@ -41,6 +41,12 @@ android {
 
     testOptions {
         unitTests.includeAndroidResources = true
+        unitTests.all {
+            // Google's copy of Maven Central, which often refuses the large download of Robolectric.
+            systemProperty 'robolectric.dependency.repo.id', 'google-maven-central'
+            systemProperty 'robolectric.dependency.repo.url',
+                    'https://maven-central.storage-download.googleapis.com/maven2'
+        }
     }
 }
 

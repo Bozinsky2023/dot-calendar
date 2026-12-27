@@ -35,5 +35,10 @@ jobs:
           name: dot-calendar
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('app/build.gradle') }}
+          restore-keys: robolectric-
       # Last, so that a failed download of the test libraries does not hold back the APK.
       - run: gradle --no-daemon testDebugUnitTest
