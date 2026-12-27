@@ -188,35 +188,39 @@ public class CalendarWidget extends AppWidgetProvider {
             text += ", " + context.getResources().getQuantityString(R.plurals.events, events, events);
         }
         views.setContentDescription(view, text);
-        // Noon, so that the day stays the same if the calendar app uses another time zone.
-        long time = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        views.setOnClickPendingIntent(view, openCalendar(context, noon(day)));
+    }
+
+    /** Noon, so that the day stays the same if the calendar app uses another time zone. */
+    private static long noon(LocalDate day) {
+        return day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+    }
+
+    private static PendingIntent openCalendar(Context context, long time) {
         Uri.Builder uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time");
         ContentUris.appendId(uri, time);
-        views.setOnClickPendingIntent(view, open(context, new Intent(Intent.ACTION_VIEW, uri.build()), 0));
+        return open(context, new Intent(Intent.ACTION_VIEW, uri.build()));
     }
 
     private static RemoteViews eventRow(Context context, WidgetState state, int index) {
         RemoteViews row = row(context, R.layout.row_event);
         if (!state.allowed()) {
             row.setContentDescription(R.id.event, context.getString(R.string.allow));
-            row.setOnClickPendingIntent(R.id.event, open(context, new Intent(context, MainActivity.class), 0));
+            row.setOnClickPendingIntent(R.id.event, open(context, new Intent(context, MainActivity.class)));
         } else if (index < state.upcoming().size()) {
             Event event = state.upcoming().get(index);
             row.setContentDescription(R.id.event, event.title());
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                    ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.id()))
-                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin())
-                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end());
-            // The repetitions of an event differ only in the times.
-            row.setOnClickPendingIntent(R.id.event, open(context, intent, Long.hashCode(event.begin())));
+            // Outlook shows only "Error" when asked for a single event, so the calendar opens at its time.
+            row.setOnClickPendingIntent(R.id.event,
+                    openCalendar(context, event.allDay() ? noon(event.first()) : event.begin()));
         } else {
             row.setContentDescription(R.id.event, context.getString(R.string.no_events));
         }
         return row;
     }
 
-    private static PendingIntent open(Context context, Intent intent, int code) {
-        return PendingIntent.getActivity(context, code, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    private static PendingIntent open(Context context, Intent intent) {
+        return PendingIntent.getActivity(context, 0, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 

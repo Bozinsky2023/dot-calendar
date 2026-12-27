@@ -3,10 +3,12 @@ package it.dotcalendar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -24,6 +26,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /** Applies the widget as a launcher does. The pictures are saved in build/widget. */
@@ -99,5 +102,29 @@ public class WidgetTest {
     public void withoutPermissionTheRowOpensTheApp() throws Exception {
         View view = show("no-permission", state(YearMonth.of(2027, 8), false), 300, 230);
         assertTrue(view.findViewById(R.id.event).hasOnClickListeners());
+    }
+
+    private Uri tapped(Event event) {
+        WidgetState state = new WidgetState(TODAY, new MonthGrid(YearMonth.of(2026, 12), DayOfWeek.MONDAY),
+                List.of(event), List.of(event), true);
+        View view = CalendarWidget.views(context, 7, state, 360, 380).apply(context, new FrameLayout(context));
+        view.findViewById(R.id.event).performClick();
+        return shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity().getData();
+    }
+
+    @Test
+    public void eventOpensTheCalendarAtItsTime() {
+        Event event = event(1, "Riunione", TODAY, 9);
+        assertEquals("content://com.android.calendar/time/" + event.begin(), tapped(event).toString());
+    }
+
+    @Test
+    public void allDayEventOpensItsDay() {
+        LocalDate day = TODAY.plusDays(1);
+        // Stored as midnight UTC, which west of Greenwich is still the day before.
+        long begin = day.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
+        long noon = day.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        Event event = new Event(1, "Festa", begin, begin + 86400_000, true, day, day);
+        assertEquals("content://com.android.calendar/time/" + noon, tapped(event).toString());
     }
 }

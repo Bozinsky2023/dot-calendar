@@ -12,7 +12,8 @@ the calendar and has no network permission.
 3. Allow the calendar, check that the Hotmail calendar is in the list and tap **Add the widget**.
 
 The widget shows every calendar turned on in the calendar app, and refreshes when one changes and at
-midnight. Resize it down to 2x2 for today and the next event only.
+midnight. Tapping a day or an event opens the calendar app at that time: Outlook cannot open a single
+event from another app. Resize it down to 2x2 for today and the next event only.
 
 ## Building
 
