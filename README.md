@@ -18,10 +18,11 @@ event from another app. Resize it down to 2x2 for today and the next event only.
 ## Building
 
 GitHub Actions builds the APK on every push: **Actions** > latest run > **Artifacts**.
-To build locally you need JDK 17, the Android SDK and Gradle 8.13: `gradle assembleDebug`.
+To build locally you need JDK 17, the Android SDK and Gradle 8.13: `gradle assembleRelease`.
 
-To install new versions over the old ones, save a PKCS12 key encoded in Base64, with the password
-`android`, as the `SIGNING_KEY` secret. Without it every GitHub build has a different signature.
+Every GitHub build has the same signature, so a new version installs over the old one. The signing key
+is not in the repository: the workflow reads it from the `SIGNING_KEY` secret, a PKCS12 file encoded in
+Base64. Local builds use the debug key of the PC, so they do not install over the GitHub ones.
 
 The font is [Doto](https://github.com/oliverlalan/Doto), under the SIL Open Font License
 (`licenses/Doto-OFL.txt`).

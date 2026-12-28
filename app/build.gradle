@@ -13,8 +13,8 @@ android {
         applicationId 'it.dotcalendar'
         minSdk 31
         targetSdk 36
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
     }
 
     if (signingKey) {
@@ -31,6 +31,13 @@ android {
                 keyAlias store.aliases().nextElement()
                 keyPassword storePass
             }
+        }
+    }
+
+    buildTypes {
+        release {
+            // The fixed key when it is set, otherwise the local debug key.
+            signingConfig signingConfigs.debug
         }
     }
 

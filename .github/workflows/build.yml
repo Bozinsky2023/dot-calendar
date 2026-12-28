@@ -24,16 +24,27 @@ jobs:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           if [ -z "$SIGNING_KEY" ]; then
-            echo "::warning::No SIGNING_KEY secret: this APK cannot be installed over an earlier one"
-            exit 0
+            echo "::error::The SIGNING_KEY secret is missing"
+            exit 1
           fi
-          printf '%s' "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/signing.p12"
+          printf '%s' "$SIGNING_KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/signing.p12" || true
+          # Fingerprint of the key file, to detect a secret that was not pasted correctly.
+          expected=64b82d7d14028720b0bdcd948f950a75a93634811864342b6d6d08ee915f11fa
+          actual=$(sha256sum "$RUNNER_TEMP/signing.p12" | cut -d ' ' -f 1)
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::SIGNING_KEY does not match the original key file"
+            exit 1
+          fi
           echo "SIGNING_KEY_FILE=$RUNNER_TEMP/signing.p12" >> "$GITHUB_ENV"
-      - run: gradle --no-daemon lintDebug assembleDebug
+      - run: gradle --no-daemon lintDebug assembleRelease
+      - name: Show the APK signature
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$tools/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: dot-calendar
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
       - uses: actions/cache@v4
         with:
